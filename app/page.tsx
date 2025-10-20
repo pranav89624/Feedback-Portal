@@ -1,28 +1,26 @@
-import Image from "next/image";
+import { Disclaimer } from "../components/Disclaimer";
+import { Footer } from "../components/Footer";
+import { HeroSection } from "../components/HeroSection";
+import { InfoSection } from "../components/InfoSection";
 
 export default function Home() {
   return (
-    <div>
-      <Image
-        className="object-contain relative left-1/2 transform -translate-x-1/2"
-        src="/create-launcher.webp"
-        alt="Create Launcher"
-        width={300}
-        height={200}
+    <main className="relative flex min-h-screen flex-col overflow-hidden bg-slate-950 text-white">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(140deg,rgba(59,130,246,0.15)_0%,rgba(14,165,233,0.05)_45%,rgba(79,70,229,0.2)_100%)]"
       />
+      <div className="pointer-events-none absolute -left-32 top-24 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl" aria-hidden />
+      <div className="pointer-events-none absolute -right-20 bottom-0 h-[28rem] w-[28rem] rounded-full bg-purple-600/15 blur-3xl" aria-hidden />
 
-      <h1 className="text-[3rem] mb-[1rem]">Welcome Developer !!!</h1>
-      <p className="text-[1rem] text-justify">
-        This is a simple Next.js + TypeScript + Tailwind application.
-      </p>
-      <p className="text-[1rem] text-justify">
-        Feel free to modify the code and explore!
-      </p>
-      <p className="text-[1rem] text-justify">Happy coding!</p>
-
-      <p className="text-[1rem] text-white absolute bottom-5 right-5">
-        Project created using <i>Create Launcher</i>
-      </p>
-    </div>
+      <div className="relative flex flex-1 flex-col justify-center px-6 py-20 sm:px-12 lg:px-16">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-14">
+          <HeroSection className="w-full" />
+          <InfoSection />
+          <Disclaimer />
+        </div>
+      </div>
+      <Footer />
+    </main>
   );
 }
