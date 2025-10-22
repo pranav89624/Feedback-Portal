@@ -1,6 +1,6 @@
 import { Disclaimer } from "@/components/Disclaimer";
 import { Footer } from "@/components/Footer";
-import { HeroSection } from "@/components/HeroSection";
+import { HomeHeroWithModal } from "@/components/HomeHeroWithModal";
 import { InfoSection } from "@/components/InfoSection";
 
 export default function Home() {
@@ -15,7 +15,7 @@ export default function Home() {
 
       <div className="relative flex flex-1 flex-col justify-center px-6 py-20 sm:px-12 lg:px-16">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-14">
-          <HeroSection className="w-full" />
+          <HomeHeroWithModal className="w-full" />
           <InfoSection />
           <Disclaimer />
         </div>
