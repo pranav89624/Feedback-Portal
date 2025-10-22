@@ -1,8 +1,10 @@
 "use client";
 
+import axios from "axios";
 import { useCallback, useState } from "react";
 import { HeroSection } from "./HeroSection";
 import { RequestMagicLinkModal } from "./RequestMagicLinkModal";
+import { magicLinkSchema } from "@/validation/magicLink";
 
 interface HomeHeroWithModalProps {
   className?: string;
@@ -11,23 +13,60 @@ interface HomeHeroWithModalProps {
 export function HomeHeroWithModal({ className }: HomeHeroWithModalProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [email, setEmail] = useState("");
+  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
   const handleOpen = useCallback(() => {
+    setStatus("idle");
+    setFeedbackMessage(null);
     setIsModalOpen(true);
   }, []);
 
   const handleClose = useCallback(() => {
     setIsModalOpen(false);
+    setStatus("idle");
+    setFeedbackMessage(null);
   }, []);
 
-  const handleRequest = useCallback((trimmedEmail: string) => {
-    if (!trimmedEmail) {
+  const handleRequest = useCallback(async (rawEmail: string) => {
+    const validationResult = magicLinkSchema.safeParse({ email: rawEmail });
+    if (!validationResult.success) {
+      const issue = validationResult.error.issues[0];
+      setStatus("error");
+      setFeedbackMessage(issue?.message ?? "Please provide a valid email address.");
       return;
     }
-    console.log("Requesting magic link for", trimmedEmail);
-    setIsModalOpen(false);
-    setEmail("");
+
+    const { email: normalizedEmail } = validationResult.data;
+
+    setStatus("loading");
+    setFeedbackMessage(null);
+
+    try {
+      const response = await axios.post<{ message?: string }>("/api/magic-link", {
+        email: normalizedEmail,
+      });
+
+      setStatus("success");
+      setFeedbackMessage(
+        response.data?.message ?? "Your request has been received. You'll get a feedback link soon."
+      );
+      setEmail("");
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        const message = (error.response?.data as { error?: string })?.error;
+        setStatus("error");
+        setFeedbackMessage(message ?? "Unable to submit your request. Please try again.");
+      } else {
+        console.error("Magic link request failed", error);
+        setStatus("error");
+        setFeedbackMessage("Something went wrong. Please try again in a bit.");
+      }
+    }
   }, []);
+
+  const isSubmitting = status === "loading";
+  const feedbackTone = status === "success" ? "success" : status === "error" ? "error" : undefined;
 
   return (
     <>
@@ -38,6 +77,9 @@ export function HomeHeroWithModal({ className }: HomeHeroWithModalProps) {
         onEmailChange={setEmail}
         onClose={handleClose}
         onRequest={handleRequest}
+        isSubmitting={isSubmitting}
+        feedbackMessage={feedbackMessage ?? undefined}
+        feedbackTone={feedbackTone}
       />
     </>
   );

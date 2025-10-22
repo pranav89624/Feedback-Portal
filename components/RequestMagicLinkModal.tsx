@@ -8,7 +8,10 @@ interface RequestMagicLinkModalProps {
   email: string;
   onEmailChange: (value: string) => void;
   onClose: () => void;
-  onRequest: (email: string) => void;
+  onRequest: (email: string) => Promise<void> | void;
+  isSubmitting: boolean;
+  feedbackMessage?: string;
+  feedbackTone?: "success" | "error";
 }
 
 export function RequestMagicLinkModal({
@@ -17,11 +20,14 @@ export function RequestMagicLinkModal({
   onEmailChange,
   onClose,
   onRequest,
+  isSubmitting,
+  feedbackMessage,
+  feedbackTone,
 }: RequestMagicLinkModalProps) {
   const handleSubmit = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
+    async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      onRequest(email.trim());
+      await onRequest(email.trim());
     },
     [email, onRequest]
   );
@@ -65,7 +71,23 @@ export function RequestMagicLinkModal({
                 className="w-full rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-blue-400"
               />
             </label>
-            <Button type="submit" label="Request Link" className="w-full justify-center" />
+            {feedbackMessage ? (
+              <p
+                className={`text-sm ${
+                  feedbackTone === "success" ? "text-emerald-300" : "text-rose-300"
+                }`}
+                role="status"
+                aria-live="polite"
+              >
+                {feedbackMessage}
+              </p>
+            ) : null}
+            <Button
+              type="submit"
+              label={isSubmitting ? "Requesting..." : "Request Link"}
+              className="w-full justify-center"
+              disabled={isSubmitting}
+            />
           </form>
         </div>
       </div>
