@@ -1,8 +1,35 @@
 import { Footer } from "@/components/Footer";
 import { FeedbackForm } from "@/components/feedback/FeedbackForm";
 import { FeedbackHeader } from "@/components/feedback/FeedbackHeader";
+import { FeedbackAccessNotice } from "@/components/feedback/FeedbackAccessNotice";
+import { validateFeedbackToken } from "@/lib/feedback/validateFeedbackToken";
 
-export default function FeedbackPage() {
+type SearchParams = Record<string, string | string[] | undefined>;
+
+export default async function FeedbackPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const resolvedParams = await searchParams;
+  const tokenParam = resolvedParams?.token;
+  const token = Array.isArray(tokenParam) ? tokenParam[0] : tokenParam ?? "";
+
+  const validation = token ? await validateFeedbackToken(token) : null;
+  const hasAccess = Boolean(token && validation);
+
+  const accessNotice = !token
+    ? {
+        title: "Feedback link required",
+        description:
+          "It looks like you arrived here without a valid feedback link. Please request a link from the admin team to continue.",
+      }
+    : {
+        title: "Feedback link unavailable",
+        description:
+          "This feedback link has expired or was already used. Ask the admin team for a fresh link if you still need to respond.",
+      };
+
   return (
     <main className="relative flex min-h-screen flex-col overflow-hidden bg-slate-950 text-white">
       <div
@@ -21,7 +48,14 @@ export default function FeedbackPage() {
       <div className="relative flex flex-1 flex-col px-6 py-20 sm:px-12 lg:px-16">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-12">
           <FeedbackHeader className="w-full" />
-          <FeedbackForm />
+          {hasAccess ? (
+            <FeedbackForm accessToken={token} />
+          ) : (
+            <FeedbackAccessNotice
+              title={accessNotice.title}
+              description={accessNotice.description}
+            />
+          )}
         </div>
       </div>
 
