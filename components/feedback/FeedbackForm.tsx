@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, useState } from "react";
 import { Button } from "../Button";
 
 interface FeedbackFormValues {
@@ -64,39 +64,73 @@ const COMPLETION_OPTIONS = ["Yes", "No"] as const;
 
 interface FeedbackFormProps {
   className?: string;
+  accessToken: string;
   onMockSubmit?: (values: FeedbackFormValues) => void;
 }
 
-export function FeedbackForm({ className, onMockSubmit }: FeedbackFormProps) {
+export function FeedbackForm({ className, accessToken, onMockSubmit }: FeedbackFormProps) {
   const [values, setValues] = useState<FeedbackFormValues>(defaultValues);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setIsSubmitting(true);
-    const payload = { ...values };
-    if (onMockSubmit) {
-      onMockSubmit(payload);
-    } else {
-      console.table(payload);
-    }
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-    timeoutRef.current = setTimeout(() => {
-      setValues(() => ({ ...defaultValues }));
-      setIsSubmitting(false);
-      timeoutRef.current = null;
-    }, 800);
-  };
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
 
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (isSubmitting || hasSubmitted) {
+      return;
+    }
+
+    setSubmitError(null);
+    setSubmitSuccess(null);
+    setIsSubmitting(true);
+
+    const payload = { ...values };
+
+    try {
+      if (onMockSubmit) {
+        onMockSubmit(payload);
+        setSubmitSuccess("Feedback recorded (mock).");
+        setHasSubmitted(true);
+        setValues(() => ({ ...defaultValues }));
+        return;
       }
-    };
-  }, []);
+
+      const response = await fetch("/api/feedback/submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          token: accessToken,
+          responses: payload,
+        }),
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok || !data || data.success !== true) {
+        throw new Error(
+          typeof data?.error === "string"
+            ? data.error
+            : "We couldn't submit your feedback right now."
+        );
+      }
+
+      setSubmitSuccess("Thanks! Your feedback has been recorded.");
+      setHasSubmitted(true);
+      setValues(() => ({ ...defaultValues }));
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : "We couldn't submit your feedback right now.";
+      setSubmitError(message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleOptionChange =
     (field: keyof FeedbackFormValues) =>
@@ -822,10 +856,28 @@ export function FeedbackForm({ className, onMockSubmit }: FeedbackFormProps) {
         </p>
         <Button
           type="submit"
-          disabled={isSubmitting}
-          label={isSubmitting ? "Sending..." : "Submit Feedback"}
+          disabled={isSubmitting || hasSubmitted}
+          label={
+            hasSubmitted
+              ? "Feedback submitted"
+              : isSubmitting
+                ? "Sending..."
+                : "Submit Feedback"
+          }
         />
       </div>
+
+      {submitSuccess ? (
+        <p className="text-sm font-medium text-emerald-300" role="status">
+          {submitSuccess}
+        </p>
+      ) : null}
+
+      {submitError ? (
+        <p className="text-sm text-rose-300" role="alert">
+          {submitError}
+        </p>
+      ) : null}
     </form>
   );
 }
