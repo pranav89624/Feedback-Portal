@@ -32,6 +32,8 @@ export function MagicLinkRequestsPanel({
   const [sort, setSort] = useState<MagicLinkSortOption>(initialSort);
   const [error, setError] = useState<string | null>(initialError ?? null);
   const [isLoading, setIsLoading] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [sendingRequestId, setSendingRequestId] = useState<string | null>(null);
 
   const dateFormatter = useMemo(
     () =>
@@ -45,6 +47,7 @@ export function MagicLinkRequestsPanel({
   const fetchRequests = async (nextSort: MagicLinkSortOption) => {
     setIsLoading(true);
     setError(null);
+    setActionError(null);
 
     try {
       const params = new URLSearchParams();
@@ -82,6 +85,39 @@ export function MagicLinkRequestsPanel({
 
   const handleRetry = () => {
     void fetchRequests(sort);
+  };
+
+  const handleSendLink = async (requestId: string) => {
+    setActionError(null);
+    setSendingRequestId(requestId);
+
+    try {
+      const response = await fetch(`/api/admin/requests/${requestId}/send`, {
+        method: "POST",
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok || !data || !data.request) {
+        throw new Error(data?.error ?? "Failed to send feedback link.");
+      }
+
+      setRequests((current) =>
+        current.map((request) =>
+          request.id === requestId
+            ? {
+                ...request,
+                status: data.request.status,
+              }
+            : request
+        )
+      );
+    } catch (sendError) {
+      console.error("Failed to send feedback link", sendError);
+      setActionError("Unable to send the feedback link. Please try again.");
+    } finally {
+      setSendingRequestId(null);
+    }
   };
 
   return (
@@ -139,35 +175,47 @@ export function MagicLinkRequestsPanel({
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {requests.map((request) => (
-                  <tr key={request.id} className="text-white/90">
-                    <td className="px-6 py-3 font-medium">{request.email}</td>
-                    <td className="px-6 py-3">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${
-                          request.status === "sent"
-                            ? "bg-emerald-500/10 text-emerald-300"
-                            : "bg-indigo-500/10 text-indigo-300"
-                        }`}
-                      >
-                        {request.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-3 text-white/70">
-                      {dateFormatter.format(new Date(request.requestedAt))}
-                    </td>
-                    <td className="px-6 py-3 text-right">
-                      <button
-                        type="button"
-                        disabled
-                        className="inline-flex items-center rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/70 opacity-70"
-                        title="Sending links will be available soon."
-                      >
-                        Send link
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {requests.map((request) => {
+                  const isSending = sendingRequestId === request.id;
+                  const isSent = request.status === "sent";
+                  const statusPillClass = isSent
+                    ? "bg-emerald-500/10 text-emerald-300"
+                    : "bg-indigo-500/10 text-indigo-300";
+                  const actionButtonClass = [
+                    "inline-flex items-center rounded-full px-3 py-1.5 text-xs font-semibold transition",
+                    isSent
+                      ? "bg-emerald-500/10 text-emerald-200"
+                      : "bg-indigo-500/10 text-indigo-200 hover:bg-indigo-500/20 hover:text-white",
+                    isSending ? "cursor-wait opacity-60" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ");
+
+                  return (
+                    <tr key={request.id} className="text-white/90">
+                      <td className="px-6 py-3 font-medium">{request.email}</td>
+                      <td className="px-6 py-3">
+                        <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${statusPillClass}`}>
+                          {request.status}
+                        </span>
+                      </td>
+                      <td className="px-6 py-3 text-white/70">
+                        {dateFormatter.format(new Date(request.requestedAt))}
+                      </td>
+                      <td className="px-6 py-3 text-right">
+                        <button
+                          type="button"
+                          disabled={isSent || isSending || isLoading}
+                          onClick={() => handleSendLink(request.id)}
+                          className={actionButtonClass}
+                          title={isSent ? "Feedback link already sent." : "Send feedback link"}
+                        >
+                          {isSending ? "Sending…" : isSent ? "Sent" : "Send link"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -176,6 +224,10 @@ export function MagicLinkRequestsPanel({
 
       {isLoading ? (
         <p className="text-xs text-white/50">Loading latest data…</p>
+      ) : null}
+
+      {actionError ? (
+        <p className="text-sm text-rose-200">{actionError}</p>
       ) : null}
     </div>
   );
