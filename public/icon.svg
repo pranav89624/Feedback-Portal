@@ -1,0 +1,25 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="64" y1="40" x2="448" y2="472" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4f46e5" />
+      <stop offset="0.5" stop-color="#6366f1" />
+      <stop offset="1" stop-color="#0ea5e9" />
+    </linearGradient>
+    <linearGradient id="glow" x1="128" y1="96" x2="384" y2="352" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.45" />
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <filter id="shadow" x="0" y="0" width="512" height="512" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="22" stdDeviation="28" flood-color="#312e81" flood-opacity="0.55" />
+    </filter>
+  </defs>
+
+  <g filter="url(#shadow)">
+    <rect x="48" y="48" width="416" height="416" rx="120" fill="url(#bg)" />
+    <rect x="80" y="80" width="352" height="352" rx="104" fill="url(#glow)" />
+    <rect x="48" y="48" width="416" height="416" rx="120" stroke="#ffffff" stroke-opacity="0.14" stroke-width="8" />
+  </g>
+
+  <path d="M196 168C196 153.431 207.431 142 222 142H330C345.569 142 357 153.431 357 168C357 182.569 345.569 194 330 194H244V232H314C328.569 232 340 243.431 340 258C340 272.569 328.569 284 314 284H244V344C244 358.569 232.569 370 218 370C203.431 370 192 358.569 192 344V168H196Z" fill="#F8FAFC" />
+  <circle cx="350" cy="170" r="22" fill="#38bdf8" opacity="0.75" />
+</svg>

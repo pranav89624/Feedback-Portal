@@ -1,7 +1,16 @@
+import type { Metadata } from "next";
 import { Disclaimer } from "@/components/Disclaimer";
 import { Footer } from "@/components/Footer";
 import { HomeHeroWithModal } from "@/components/HomeHeroWithModal";
 import { InfoSection } from "@/components/InfoSection";
+import { siteConfig } from "@/lib/siteConfig";
+
+export const metadata: Metadata = {
+  title: {
+    absolute: siteConfig.name,
+  },
+  description: siteConfig.tagline,
+};
 
 export default function Home() {
   return (

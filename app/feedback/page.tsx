@@ -1,8 +1,19 @@
+import type { Metadata } from "next";
 import { Footer } from "@/components/Footer";
 import { FeedbackForm } from "@/components/feedback/FeedbackForm";
 import { FeedbackHeader } from "@/components/feedback/FeedbackHeader";
 import { FeedbackAccessNotice } from "@/components/feedback/FeedbackAccessNotice";
 import { validateFeedbackToken } from "@/lib/feedback/validateFeedbackToken";
+
+export const metadata: Metadata = {
+  title: "Share Feedback",
+  description:
+    "Access your single-use magic link to share candid training feedback securely and anonymously.",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
