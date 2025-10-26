@@ -14,13 +14,18 @@ import {
   MagicLinkSessionsPanel,
   type MagicLinkSessionRow,
 } from "@/components/admin/MagicLinkSessionsPanel";
+import {
+  FeedbackResponsesPanel,
+  type FeedbackSubmissionRow,
+} from "@/components/admin/FeedbackResponsesPanel";
+import { listFeedbackSubmissions } from "@/lib/admin/feedbackSubmissions";
 import { AdminHeader, type AdminNavLink } from "@/components/admin/AdminHeader";
 import { AdminSectionCard } from "@/components/admin/AdminSectionCard";
 
 const NAV_LINKS: AdminNavLink[] = [
   { id: "requests", label: "Requests" },
   { id: "sessions", label: "Sessions" },
-  { id: "analytics", label: "Analytics" },
+  { id: "responses", label: "Responses" },
 ];
 
 export default async function AdminHomePage() {
@@ -34,6 +39,11 @@ export default async function AdminHomePage() {
   let initialError: string | null = null;
   let initialSessions: MagicLinkSessionRow[] = [];
   let sessionsError: string | null = null;
+  let initialResponses: FeedbackSubmissionRow[] = [];
+  let responsesError: string | null = null;
+  let responsesTotal = 0;
+  const responsesPageSize = 2;
+  let responsesPage = 1;
 
   try {
     const rows = await listMagicLinkRequests("newest");
@@ -62,6 +72,24 @@ export default async function AdminHomePage() {
   } catch (error) {
     console.error("Failed to load magic link sessions", error);
     sessionsError = "Unable to load sessions right now.";
+  }
+
+  try {
+    const { submissions, total } = await listFeedbackSubmissions({
+      sort: "newest",
+      limit: responsesPageSize,
+      skip: 0,
+    });
+    initialResponses = submissions.map((submission) => ({
+      id: submission.id,
+      submittedAt: submission.submittedAt.toISOString(),
+      responses: submission.responses,
+    }));
+    responsesTotal = total;
+    responsesPage = 1;
+  } catch (error) {
+    console.error("Failed to load feedback submissions", error);
+    responsesError = "Unable to load feedback submissions right now.";
   }
 
   return (
@@ -96,13 +124,18 @@ export default async function AdminHomePage() {
         </AdminSectionCard>
 
         <AdminSectionCard
-          id="analytics"
-          title="Analytics & Insights"
-          description="Will be available soon."
+          id="responses"
+          title="Feedback Responses"
+          description="Review every submission without exposing who sent it."
         >
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-6 text-sm text-white/70">
-            Analytics widgets will appear here over time.
-          </div>
+          <FeedbackResponsesPanel
+            initialSubmissions={initialResponses}
+            initialSort="newest"
+            initialPage={responsesPage}
+            initialPageSize={responsesPageSize}
+            initialTotal={responsesTotal}
+            initialError={responsesError}
+          />
         </AdminSectionCard>
       </div>
     </main>
