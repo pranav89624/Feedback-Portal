@@ -2,9 +2,18 @@ import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/session";
 import { listMagicLinkRequests } from "@/lib/admin/magicLinkRequests";
 import {
+  listMagicLinkSessions,
+  type MagicLinkSessionFilter,
+  type MagicLinkSessionSortOption,
+} from "@/lib/admin/magicLinkSessions";
+import {
   MagicLinkRequestsPanel,
   type MagicLinkRequestRow,
 } from "@/components/admin/MagicLinkRequestsPanel";
+import {
+  MagicLinkSessionsPanel,
+  type MagicLinkSessionRow,
+} from "@/components/admin/MagicLinkSessionsPanel";
 import { AdminHeader, type AdminNavLink } from "@/components/admin/AdminHeader";
 import { AdminSectionCard } from "@/components/admin/AdminSectionCard";
 
@@ -23,6 +32,8 @@ export default async function AdminHomePage() {
 
   let initialRequests: MagicLinkRequestRow[] = [];
   let initialError: string | null = null;
+  let initialSessions: MagicLinkSessionRow[] = [];
+  let sessionsError: string | null = null;
 
   try {
     const rows = await listMagicLinkRequests("newest");
@@ -35,6 +46,22 @@ export default async function AdminHomePage() {
   } catch (error) {
     console.error("Failed to load magic link requests", error);
     initialError = "Unable to load feedback requests right now.";
+  }
+
+  try {
+    const sessions = await listMagicLinkSessions({ sort: "newest", filter: "all" });
+    initialSessions = sessions.map((session) => ({
+      id: session.id,
+      email: session.email,
+      status: session.status,
+      requestStatus: session.requestStatus,
+      createdAt: session.createdAt.toISOString(),
+      expiresAt: session.expiresAt.toISOString(),
+      usedAt: session.usedAt ? session.usedAt.toISOString() : null,
+    }));
+  } catch (error) {
+    console.error("Failed to load magic link sessions", error);
+    sessionsError = "Unable to load sessions right now.";
   }
 
   return (
@@ -57,12 +84,15 @@ export default async function AdminHomePage() {
 
         <AdminSectionCard
           id="sessions"
-          title="Active Sessions"
-          description="Will be available soon."
+          title="Sessions"
+          description="Monitor every feedback access link issued to learners."
         >
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-6 text-sm text-white/70">
-            Session monitoring is coming soon.
-          </div>
+          <MagicLinkSessionsPanel
+            initialSessions={initialSessions}
+            initialSort={"newest" satisfies MagicLinkSessionSortOption}
+            initialFilter={"all" satisfies MagicLinkSessionFilter}
+            initialError={sessionsError}
+          />
         </AdminSectionCard>
 
         <AdminSectionCard
