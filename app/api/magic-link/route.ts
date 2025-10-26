@@ -46,6 +46,37 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   try {
     await connectToDatabase();
+
+    const existingRequest = await MagicLinkRequest.findOne({
+      email: email.toLowerCase(),
+    });
+
+    if (existingRequest?.status === "pending") {
+      return NextResponse.json(
+        {
+          error:
+            "We already have your request on file. Please hang tight while the admin team reviews it.",
+        },
+        {
+          status: 409,
+          headers: rateLimitHeaders,
+        }
+      );
+    }
+
+    if (existingRequest?.status === "sent") {
+      return NextResponse.json(
+        {
+          error:
+            "Your feedback link was already sent. Please check your inbox (and spam folder) for the email.",
+        },
+        {
+          status: 409,
+          headers: rateLimitHeaders,
+        }
+      );
+    }
+
     await MagicLinkRequest.create({
       email,
       status: "pending",
@@ -62,7 +93,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   return NextResponse.json(
     {
       success: true,
-      message: "Your request has been received. You'll get a feedback link soon.",
+      message: "Your request has been received. You'll get a feedback link soon in your email inbox after admin review.",
     },
     {
       status: 201,
