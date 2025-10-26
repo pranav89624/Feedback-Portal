@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { siteConfig } from "@/lib/siteConfig";
+import { ToastProvider } from "@/components/providers/ToastProvider";
 
 const ogImageUrl = (() => {
   try {
@@ -64,7 +65,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="bg-slate-950 text-white antialiased">{children}</body>
+      <body className="bg-slate-950 text-white antialiased">
+        <ToastProvider />
+        {children}
+      </body>
     </html>
   );
 }

@@ -2,6 +2,7 @@
 
 import axios from "axios";
 import { useCallback, useState } from "react";
+import { toast } from "react-hot-toast";
 import { HeroSection } from "./HeroSection";
 import { RequestMagicLinkModal } from "./RequestMagicLinkModal";
 import { magicLinkSchema } from "@/validation/magicLink";
@@ -34,6 +35,7 @@ export function HomeHeroWithModal({ className }: HomeHeroWithModalProps) {
       const issue = validationResult.error.issues[0];
       setStatus("error");
       setFeedbackMessage(issue?.message ?? "Please provide a valid email address.");
+      toast.error(issue?.message ?? "Please provide a valid email address.");
       return;
     }
 
@@ -43,9 +45,20 @@ export function HomeHeroWithModal({ className }: HomeHeroWithModalProps) {
     setFeedbackMessage(null);
 
     try {
-      const response = await axios.post<{ message?: string }>("/api/magic-link", {
-        email: normalizedEmail,
-      });
+      const response = await toast.promise(
+        axios.post<{ message?: string }>("/api/magic-link", {
+          email: normalizedEmail,
+        }),
+        {
+          loading: "Submitting your request…",
+          success: (result) =>
+            result.data?.message ?? "Your request has been received. You'll get a feedback link soon.",
+          error: (err) =>
+            (axios.isAxiosError(err)
+              ? ((err.response?.data as { error?: string })?.error ?? err.message)
+              : "Unable to submit your request. Please try again."),
+        }
+      );
 
       setStatus("success");
       setFeedbackMessage(

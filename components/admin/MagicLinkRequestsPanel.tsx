@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { toast } from "react-hot-toast";
 import type { MagicLinkSortOption } from "@/lib/admin/magicLinkRequests";
 
 type RequestStatus = "pending" | "sent";
@@ -70,6 +71,7 @@ export function MagicLinkRequestsPanel({
     } catch (fetchError) {
       console.error("Failed to load magic link requests", fetchError);
       setError("Unable to load feedback requests right now.");
+      toast.error("Unable to load feedback requests right now.");
     } finally {
       setIsLoading(false);
     }
@@ -90,6 +92,8 @@ export function MagicLinkRequestsPanel({
   const handleSendLink = async (requestId: string) => {
     setActionError(null);
     setSendingRequestId(requestId);
+
+    const toastId = toast.loading("Sending feedback link…");
 
     try {
       const response = await fetch(`/api/admin/requests/${requestId}/send`, {
@@ -112,9 +116,15 @@ export function MagicLinkRequestsPanel({
             : request
         )
       );
+      toast.success("Feedback link sent", { id: toastId });
     } catch (sendError) {
       console.error("Failed to send feedback link", sendError);
       setActionError("Unable to send the feedback link. Please try again.");
+      const message =
+        sendError instanceof Error && sendError.message
+          ? sendError.message
+          : "Unable to send the feedback link. Please try again.";
+      toast.error(message, { id: toastId });
     } finally {
       setSendingRequestId(null);
     }

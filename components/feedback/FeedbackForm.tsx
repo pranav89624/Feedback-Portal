@@ -1,6 +1,7 @@
 "use client";
 
 import { ChangeEvent, FormEvent, useState } from "react";
+import { toast } from "react-hot-toast";
 import { Button } from "../Button";
 
 interface FeedbackFormValues {
@@ -88,13 +89,10 @@ export function FeedbackForm({ className, accessToken, onMockSubmit }: FeedbackF
 
     const payload = { ...values };
 
-    try {
+    const submissionPromise = (async () => {
       if (onMockSubmit) {
         onMockSubmit(payload);
-        setSubmitSuccess("Feedback recorded (mock).");
-        setHasSubmitted(true);
-        setValues(() => ({ ...defaultValues }));
-        return;
+        return { message: "Feedback recorded (mock)." };
       }
 
       const response = await fetch("/api/feedback/submit", {
@@ -118,7 +116,22 @@ export function FeedbackForm({ className, accessToken, onMockSubmit }: FeedbackF
         );
       }
 
-      setSubmitSuccess("Thanks! Your feedback has been recorded.");
+      return { message: "Thanks for sharing your feedback!" };
+    })();
+
+    try {
+      const result = await toast.promise(submissionPromise, {
+        loading: "Submitting your feedback…",
+        success: (resolved) => resolved?.message ?? "Thanks for sharing your feedback!",
+        error: (error) =>
+          error instanceof Error && error.message
+            ? error.message
+            : "We couldn't submit your feedback right now.",
+      });
+
+      const message = result?.message ?? "Thanks! Your feedback has been recorded.";
+      setSubmitSuccess(message);
+      setSubmitError(null);
       setHasSubmitted(true);
       setValues(() => ({ ...defaultValues }));
     } catch (error) {

@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
+import { toast } from "react-hot-toast";
 
 interface MessageState {
   text: string;
@@ -24,6 +25,7 @@ export function AdminLoginForm() {
 
     setIsSubmitting(true);
     setMessage(null);
+    const toastId = toast.loading("Verifying credentials…");
 
     try {
       await axios.post("/api/admin/login", {
@@ -32,6 +34,7 @@ export function AdminLoginForm() {
       });
 
       setMessage({ text: "Welcome back! Redirecting...", tone: "success" });
+      toast.success("Welcome back!", { id: toastId });
       router.replace(destination);
       router.refresh();
     } catch (error) {
@@ -39,8 +42,10 @@ export function AdminLoginForm() {
       if (axios.isAxiosError(error)) {
         const responseMessage = (error.response?.data as { error?: string })?.error;
         setMessage({ text: responseMessage ?? fallback, tone: "error" });
+        toast.error(responseMessage ?? fallback, { id: toastId });
       } else {
         setMessage({ text: fallback, tone: "error" });
+        toast.error(fallback, { id: toastId });
       }
     } finally {
       setIsSubmitting(false);

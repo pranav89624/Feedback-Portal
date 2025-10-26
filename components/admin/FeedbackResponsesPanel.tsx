@@ -150,11 +150,11 @@ export function FeedbackResponsesPanel({
         pageSize?: number;
       };
 
-    setSubmissions(payload.submissions);
-    setSort(nextSort);
-    setPage(payload.page ?? nextPage);
-    setPageSize((current) => (payload.pageSize && payload.pageSize > 0 ? payload.pageSize : current));
-    setTotal((current) => (payload.total ?? current));
+      setSubmissions(payload.submissions);
+      setSort(nextSort);
+      setPage(payload.page ?? nextPage);
+      setPageSize((current) => (payload.pageSize && payload.pageSize > 0 ? payload.pageSize : current));
+      setTotal((current) => (payload.total ?? current));
     } catch (fetchError) {
       console.error("Failed to load feedback submissions", fetchError);
       setError("Unable to load feedback submissions right now.");
