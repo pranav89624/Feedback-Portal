@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { toast } from "react-hot-toast";
 
 import type { FeedbackResponses } from "@/validation/feedbackSubmission";
 import type { FeedbackSubmissionSortOption } from "@/lib/admin/feedbackSubmissions";
@@ -92,6 +93,7 @@ export function FeedbackResponsesPanel({
   const [total, setTotal] = useState<number>(initialTotal);
   const [error, setError] = useState<string | null>(initialError ?? null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const dateTimeFormatter = useMemo(
     () =>
@@ -179,6 +181,69 @@ export function FeedbackResponsesPanel({
     void fetchSubmissions(sort, page);
   };
 
+  const handleDownloadAll = () => {
+    if (isDownloading) {
+      return;
+    }
+
+    const downloadTask = (async () => {
+      setIsDownloading(true);
+
+      try {
+        const response = await fetch("/api/admin/feedback/export/pdf", {
+          method: "GET",
+          credentials: "include",
+        });
+
+        if (!response.ok) {
+          const data = await response.json().catch(() => null);
+          const message =
+            data && typeof data === "object" && typeof (data as { error?: string }).error === "string"
+              ? (data as { error: string }).error
+              : "Unable to download feedback right now.";
+          throw new Error(message);
+        }
+
+        const blob = await response.blob();
+        if (blob.size === 0) {
+          throw new Error("Received an empty PDF file.");
+        }
+
+        const contentDisposition = response.headers.get("Content-Disposition") ?? "";
+        const fileNameMatch = contentDisposition.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
+        const rawFileName = fileNameMatch?.[1] ?? fileNameMatch?.[2] ?? "feedback-responses.pdf";
+        let fileName = rawFileName;
+        try {
+          fileName = decodeURIComponent(rawFileName);
+        } catch {
+          // Keep the raw file name if decoding fails.
+        }
+
+        const objectUrl = window.URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = objectUrl;
+        anchor.download = fileName;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.URL.revokeObjectURL(objectUrl);
+
+        return fileName;
+      } finally {
+        setIsDownloading(false);
+      }
+    })();
+
+    void toast.promise(downloadTask, {
+      loading: "Preparing feedback PDF…",
+      success: (fileName) => `Downloaded ${fileName}`,
+      error: (downloadError) =>
+        downloadError instanceof Error && downloadError.message
+          ? downloadError.message
+          : "Unable to download feedback right now.",
+    });
+  };
+
   const handlePageChange = (nextPage: number) => {
     if (isLoading || nextPage === page || nextPage < 1 || nextPage > totalPages) {
       return;
@@ -231,7 +296,7 @@ export function FeedbackResponsesPanel({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-lg font-semibold text-white">Feedback Responses</h3>
-        <div className="flex items-center gap-3 text-sm">
+        <div className="flex flex-wrap justify-center items-center gap-3 text-sm">
           <div className="flex items-center gap-2">
             <span className="text-white/60">Sort:</span>
             <div className="flex rounded-full border border-white/10 bg-white/5 p-1 shadow-inner">
@@ -260,6 +325,14 @@ export function FeedbackResponsesPanel({
             disabled={isLoading}
           >
             Refresh
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadAll}
+            className="rounded-full border border-white/10 bg-indigo-500/20 px-3 py-1 font-medium text-indigo-100 transition hover:border-indigo-300/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={isLoading || isDownloading}
+          >
+            {isDownloading ? "Downloading…" : "Download all (PDF)"}
           </button>
         </div>
       </div>
