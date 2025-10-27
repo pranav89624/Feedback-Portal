@@ -61,9 +61,9 @@ const FIELD_GROUPS: {
     fields: [
       { key: "cloudCompletionStatus", label: "Cloud Curriculum" },
       { key: "devopsCompletionStatus", label: "DevOps Curriculum" },
-      { key: "devopsCiCdCompletionStatus", label: "CI/CD" },
-      { key: "devopsAzureCompletionStatus", label: "Azure" },
-      { key: "devopsRealWorldProjectsStatus", label: "Projects" },
+      { key: "devopsCiCdCompletionStatus", label: "CI/CD Pipeline" },
+      { key: "devopsAzureCompletionStatus", label: "Azure DevOps Portal" },
+      { key: "devopsRealWorldProjectsStatus", label: "2 Real World Projects" },
       { key: "devopsClassesConsistency", label: "Class Consistency" },
     ],
   },

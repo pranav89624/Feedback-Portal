@@ -42,7 +42,15 @@ function getTransporter(): nodemailer.Transporter {
 export async function sendFeedbackLinkEmail({ email, feedbackUrl, expiresAt }: SendFeedbackLinkEmailInput): Promise<void> {
   const fromAddress = requireEnv("FEEDBACK_LINK_EMAIL_FROM");
   const subject = "Your feedback link";
-  const expiresOn = expiresAt.toUTCString();
+  const expiresOn = expiresAt.toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
   const text = [
     "Hello,",
