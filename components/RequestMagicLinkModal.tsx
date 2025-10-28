@@ -1,14 +1,15 @@
 "use client";
 
-import { FormEvent, useCallback } from "react";
+import { FormEvent, useCallback, useState  } from "react";
 import { Button } from "./Button";
+import Turnstile from "react-turnstile";
 
 interface RequestMagicLinkModalProps {
   isOpen: boolean;
   email: string;
   onEmailChange: (value: string) => void;
   onClose: () => void;
-  onRequest: (email: string) => Promise<void> | void;
+  onRequest: (email: string, token: string) => Promise<void> | void;
   isSubmitting: boolean;
   feedbackMessage?: string;
   feedbackTone?: "success" | "error";
@@ -24,12 +25,31 @@ export function RequestMagicLinkModal({
   feedbackMessage,
   feedbackTone,
 }: RequestMagicLinkModalProps) {
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      await onRequest(email.trim());
+      if (!captchaToken) return;
+      try {
+        await onRequest(email.trim(), captchaToken);
+      } finally {
+        setCaptchaToken(null);
+        if (typeof window !== "undefined") {
+          try {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const w = window as any;
+            if (w.turnstile && typeof w.turnstile.reset === "function") {
+              w.turnstile.reset();
+            }
+          } catch (err) {
+           console.warn("Turnstile reset failed", err);
+          }
+        }
+      }
     },
-    [email, onRequest]
+    [email, onRequest, captchaToken]
   );
 
   if (!isOpen) {
@@ -71,6 +91,20 @@ export function RequestMagicLinkModal({
                 className="w-full rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-blue-400"
               />
             </label>
+
+            <div className="flex justify-center">
+              {siteKey ? (
+                <Turnstile
+                  sitekey={siteKey}
+                  onVerify={(token) => setCaptchaToken(token)}
+                  onExpire={() => setCaptchaToken(null)}
+                  theme="dark"
+                />
+              ) : (
+                <p className="text-xs text-amber-300">reCAPTCHA/Turnstile not configured.</p>
+              )}
+            </div>
+            
             {feedbackMessage ? (
               <p
                 className={`text-sm ${
@@ -82,11 +116,12 @@ export function RequestMagicLinkModal({
                 {feedbackMessage}
               </p>
             ) : null}
+
             <Button
               type="submit"
               label={isSubmitting ? "Requesting..." : "Request Link"}
               className="w-full justify-center"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !captchaToken || !siteKey}
             />
           </form>
         </div>

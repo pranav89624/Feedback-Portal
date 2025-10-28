@@ -29,7 +29,7 @@ export function HomeHeroWithModal({ className }: HomeHeroWithModalProps) {
     setFeedbackMessage(null);
   }, []);
 
-  const handleRequest = useCallback(async (rawEmail: string) => {
+  const handleRequest = useCallback(async (rawEmail: string, captchaToken: string) => {
     const validationResult = magicLinkSchema.safeParse({ email: rawEmail });
     if (!validationResult.success) {
       const issue = validationResult.error.issues[0];
@@ -48,6 +48,7 @@ export function HomeHeroWithModal({ className }: HomeHeroWithModalProps) {
       const response = await toast.promise(
         axios.post<{ message?: string }>("/api/magic-link", {
           email: normalizedEmail,
+          turnstileToken: captchaToken,
         }),
         {
           loading: "Submitting your request…",
