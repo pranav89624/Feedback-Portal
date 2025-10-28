@@ -4,6 +4,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
 import { requireAdminApiSession } from "@/lib/admin-auth";
 import { connectToDatabase } from "@/lib/db";
 import { FeedbackSubmission } from "@/models/FeedbackSubmission";
+import type { FeedbackSubmissionSortOption } from "@/lib/admin/feedbackSubmissions";
 import type { FeedbackResponses } from "@/validation/feedbackSubmission";
 
 export const runtime = "nodejs";
@@ -13,46 +14,41 @@ const MARGIN = 48;
 const MAX_CONTENT_WIDTH = PAGE_SIZE[0] - MARGIN * 2;
 const LINE_SPACING = 4;
 
-const DATE_TIME_FORMATTER = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
 const FIELD_GROUPS: {
   title: string;
   fields: { key: keyof FeedbackResponses; label: string }[];
 }[] = [
   {
-    title: "Overall Pulse",
+    title: "Overall Ratings (out of 5)",
     fields: [
       { key: "cloudRating", label: "Cloud Track Rating" },
       { key: "devopsRating", label: "DevOps Track Rating" },
     ],
   },
   {
-    title: "Module Ratings",
+    title: "Module Ratings (out of 5)",
     fields: [
       { key: "devopsLinuxRating", label: "Linux" },
       { key: "devopsBashRating", label: "Bash" },
-      { key: "devopsGitToolsRating", label: "Git & Tooling" },
+      { key: "devopsGitToolsRating", label: "Git & GitHub" },
       { key: "devopsDockerRating", label: "Docker" },
       { key: "devopsTerraformRating", label: "Terraform" },
     ],
   },
   {
-    title: "Facilitator Feedback",
+    title: "Trainer Feedback",
     fields: [
       { key: "cloudFacilitatorSentiment", label: "Cloud Sentiment" },
-      { key: "cloudFacilitatorDedication", label: "Cloud Dedication" },
+      { key: "cloudFacilitatorDedication", label: "Cloud Dedication (out of 5)" },
       { key: "devopsFacilitatorSentiment", label: "DevOps Sentiment" },
-      { key: "devopsFacilitatorDedication", label: "DevOps Dedication" },
+      { key: "devopsFacilitatorDedication", label: "DevOps Dedication (out of 5)" },
     ],
   },
   {
     title: "Trainer Satisfaction",
     fields: [
-      { key: "cloudTrainerSatisfaction", label: "Cloud Trainer Satisfied" },
-      { key: "devopsTrainerSatisfaction", label: "DevOps Trainer Satisfied" },
+      { key: "cloudTrainerSatisfaction", label: "Cloud Satisfaction" },
+      { key: "devopsTrainerSatisfaction", label: "DevOps Satisfaction" },
     ],
   },
   {
@@ -126,7 +122,7 @@ function sanitizeForFont(text: string, font: PDFFont): string {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const { response } = await requireAdminApiSession();
   if (response) {
     return response;
@@ -135,8 +131,13 @@ export async function GET() {
   try {
     await connectToDatabase();
 
+    const { searchParams } = new URL(request.url);
+    const sortParam = (searchParams.get("sort") as FeedbackSubmissionSortOption | null) ?? "newest";
+    const sort: FeedbackSubmissionSortOption = sortParam === "oldest" ? "oldest" : "newest";
+    const sortDirection = sort === "oldest" ? 1 : -1;
+
     const submissions = await FeedbackSubmission.find({}, { requestId: 0, __v: 0 })
-      .sort({ submittedAt: -1 })
+      .sort({ submittedAt: sortDirection })
       .lean<({ _id: unknown; submittedAt: Date } & FeedbackResponses)[]>();
 
     const pdfDoc = await PDFDocument.create();
@@ -153,6 +154,7 @@ export async function GET() {
     const ruleColor = rgb(203 / 255, 213 / 255, 245 / 255);
 
     const generatedAt = new Date();
+    const fileInfoLine = `Total submissions: ${submissions.length}`;
 
     const addPage = () => {
       page = pdfDoc.addPage(PAGE_SIZE);
@@ -244,10 +246,8 @@ export async function GET() {
       cursorY -= Math.max(0, gap - LINE_SPACING);
     };
 
-    const fileInfoLine = `Generated on ${DATE_TIME_FORMATTER.format(generatedAt)} · Total submissions: ${submissions.length}`;
-
     drawCentered("Feedback Submissions Report", boldFont, 20, titleColor, 6);
-    drawCentered(fileInfoLine, regularFont, 10, mutedColor, 18);
+  drawCentered(fileInfoLine, regularFont, 10, mutedColor, 12);
 
     if (submissions.length === 0) {
       drawCentered("No feedback submissions are available yet.", regularFont, 12, bodyColor, 0);
@@ -257,21 +257,14 @@ export async function GET() {
           drawDivider();
         }
 
-        const submittedOn = DATE_TIME_FORMATTER.format(new Date(submission.submittedAt));
-
-        drawParagraph(`Submission #${index + 1}`, {
+        drawParagraph(`Submission ${index + 1}`, {
           font: boldFont,
-          fontSize: 14,
+          fontSize: 16,
           color: titleColor,
           gap: 2,
         });
 
-        drawParagraph(`Submitted on ${submittedOn}`, {
-          font: regularFont,
-          fontSize: 10,
-          color: mutedColor,
-          gap: 8,
-        });
+        cursorY -= 4;
 
         FIELD_GROUPS.forEach((group) => {
           drawParagraph(group.title, {
@@ -305,7 +298,7 @@ export async function GET() {
           font: regularFont,
           fontSize: 11,
           color: bodyColor,
-          gap: 2,
+          gap: 12,
         });
 
         drawParagraph(`DevOps: ${formatValue(submission.devopsSpecificNotes)}`, {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { toast } from "react-hot-toast";
 
 import type { FeedbackResponses } from "@/validation/feedbackSubmission";
@@ -23,36 +23,36 @@ const FIELD_GROUPS: {
   fields: { key: keyof FeedbackResponses; label: string }[];
 }[] = [
   {
-    title: "Overall Pulse",
+    title: "Overall Ratings (out of 5)",
     fields: [
       { key: "cloudRating", label: "Cloud Track Rating" },
       { key: "devopsRating", label: "DevOps Track Rating" },
     ],
   },
   {
-    title: "Module Ratings",
+    title: "Module Ratings (out of 5)",
     fields: [
       { key: "devopsLinuxRating", label: "Linux" },
       { key: "devopsBashRating", label: "Bash" },
-      { key: "devopsGitToolsRating", label: "Git & Tooling" },
+      { key: "devopsGitToolsRating", label: "Git & GitHub" },
       { key: "devopsDockerRating", label: "Docker" },
       { key: "devopsTerraformRating", label: "Terraform" },
     ],
   },
   {
-    title: "Facilitator Feedback",
+    title: "Trainer Feedback",
     fields: [
       { key: "cloudFacilitatorSentiment", label: "Cloud Sentiment" },
-      { key: "cloudFacilitatorDedication", label: "Cloud Dedication" },
+      { key: "cloudFacilitatorDedication", label: "Cloud Dedication (out of 5)" },
       { key: "devopsFacilitatorSentiment", label: "DevOps Sentiment" },
-      { key: "devopsFacilitatorDedication", label: "DevOps Dedication" },
+      { key: "devopsFacilitatorDedication", label: "DevOps Dedication (out of 5)" },
     ],
   },
   {
     title: "Trainer Satisfaction",
     fields: [
-      { key: "cloudTrainerSatisfaction", label: "Cloud Trainer Satisfied" },
-      { key: "devopsTrainerSatisfaction", label: "DevOps Trainer Satisfied" },
+      { key: "cloudTrainerSatisfaction", label: "Cloud Satisfaction" },
+      { key: "devopsTrainerSatisfaction", label: "DevOps Satisfaction" },
     ],
   },
   {
@@ -94,15 +94,6 @@ export function FeedbackResponsesPanel({
   const [error, setError] = useState<string | null>(initialError ?? null);
   const [isLoading, setIsLoading] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
-
-  const dateTimeFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat("en-US", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }),
-    []
-  );
 
   const effectivePageSize = pageSize > 0 ? pageSize : initialPageSize || 10;
   const totalPages = Math.max(1, Math.ceil(total / effectivePageSize));
@@ -190,10 +181,18 @@ export function FeedbackResponsesPanel({
       setIsDownloading(true);
 
       try {
-        const response = await fetch("/api/admin/feedback/export/pdf", {
+        const params = new URLSearchParams();
+        if (sort !== "newest") {
+          params.set("sort", sort);
+        }
+
+        const response = await fetch(
+          params.size > 0 ? `/api/admin/feedback/export/pdf?${params.toString()}` : "/api/admin/feedback/export/pdf",
+          {
           method: "GET",
           credentials: "include",
-        });
+          }
+        );
 
         if (!response.ok) {
           const data = await response.json().catch(() => null);
@@ -363,9 +362,6 @@ export function FeedbackResponsesPanel({
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/50">
                     Submission {(page - 1) * effectivePageSize + index + 1}
-                  </p>
-                  <p className="text-lg font-semibold text-white">
-                    {dateTimeFormatter.format(new Date(submission.submittedAt))}
                   </p>
                 </div>
                 <p className="text-sm text-white/60">
